@@ -1,0 +1,76 @@
+### 1. Kiểm tra server (200)
+GET http://localhost:4000/api/health
+
+### 2. Lấy tất cả sản phẩm (200)
+GET http://localhost:4000/api/products
+
+### 3. Tìm kiếm theo tên và danh mục (200)
+GET http://localhost:4000/api/products?keyword=thun&category=Thời trang
+
+### 4. Lấy 1 sản phẩm (200)
+GET http://localhost:4000/api/products/2
+
+### 5. Thêm sản phẩm hợp lệ (201)
+POST http://localhost:4000/api/products
+Content-Type: application/json
+
+{
+  "name": "Mũ lưỡi trai",
+  "price": 99000,
+  "category": "Phụ kiện",
+  "stock": 30
+}
+
+### 6. Thêm sản phẩm sai dữ liệu (400)
+POST http://localhost:4000/api/products
+Content-Type: application/json
+
+{
+  "name": "",
+  "price": -5
+}
+
+### 7. Sửa sản phẩm (200)
+PUT http://localhost:4000/api/products/1
+Content-Type: application/json
+
+{
+  "price": 135000,
+  "stock": 10
+}
+
+### 8. Xóa sản phẩm số 6 (204)
+DELETE http://localhost:4000/api/products/6
+
+### 9. Lấy lại sản phẩm số 6 sau khi xóa (404)
+GET http://localhost:4000/api/products/6
+
+### 10. Gọi đường dẫn không tồn tại (404)
+GET http://localhost:4000/api/xyz
+
+### 11. (BTVN) Lấy danh sách danh mục không trùng (200)
+GET http://localhost:4000/api/categories
+
+### 12. (BTVN) Cập nhật tồn kho hợp lệ (200)
+PATCH http://localhost:4000/api/products/1/stock
+Content-Type: application/json
+
+{
+  "stock": 50
+}
+
+### 13. (BTVN) Cập nhật tồn kho âm - mong đợi 400
+PATCH http://localhost:4000/api/products/1/stock
+Content-Type: application/json
+
+{
+  "stock": -5
+}
+
+### 14. (BTVN) Sửa sản phẩm với giá âm - mong đợi 400
+PUT http://localhost:4000/api/products/1
+Content-Type: application/json
+
+{
+  "price": -1
+}
