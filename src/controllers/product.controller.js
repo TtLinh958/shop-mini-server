@@ -1,96 +1,30 @@
-import { products, generateId } from "../data/products.js";
+import * as Product from "../models/product.model.js";
+import { HttpError } from "../utils/HttpError.js";
 
-// 1. GET /api/products?keyword=thun&category=Thời trang
-export function getAll(req, res) {
-  const { keyword = "", category } = req.query;
-  const kw = keyword.toLowerCase();
-  const result = products.filter(
-    (p) =>
-      p.name.toLowerCase().includes(kw) &&
-      (!category || p.category === category)
-  );
-  res.json(result);
+// Không cần try/catch: Express 5 tự bắt lỗi của hàm async chuyển sang errorHandler
+export async function getAll(req, res) {
+  res.json(await Product.findAll(req.valid.query));
 }
 
-// 2. GET /api/products/:id
-export function getById(req, res) {
-  const product = products.find((p) => p.id === Number(req.params.id));
-  if (!product) {
-    return res.status(404).json({ message: "Không tìm thấy sản phẩm" });
-  }
+export async function getById(req, res) {
+  const product = await Product.findById(req.valid.params.id);
+  if (!product) throw new HttpError(404, "Không tìm thấy sản phẩm");
   res.json(product);
 }
 
-// 3. POST /api/products
-export function create(req, res) {
-  const { name, price, category, stock = 0 } = req.body;
-  if (!name || typeof price !== "number" || price < 0 || !category) {
-    return res
-      .status(400)
-      .json({ message: "Thiếu name, category hoặc price không hợp lệ" });
-  }
-  const product = { id: generateId(), name, price, category, stock };
-  products.push(product);
-  res.status(201).json(product); // 201 Created
+export async function create(req, res) {
+  const product = await Product.create(req.valid.body);
+  res.status(201).json(product);
 }
 
-// 4. PUT /api/products/:id (Bài tập 3: bổ sung kiểm tra price, stock, name, category)
-export function update(req, res) {
-  const index = products.findIndex((p) => p.id === Number(req.params.id));
-  if (index === -1) {
-    return res.status(404).json({ message: "Không tìm thấy sản phẩm" });
-  }
-
-  const { name, price, category, stock } = req.body;
-  if (
-    (name !== undefined && !name) ||
-    (category !== undefined && !category) ||
-    (price !== undefined && (typeof price !== "number" || price < 0)) ||
-    (stock !== undefined && (typeof stock !== "number" || stock < 0))
-  ) {
-    return res
-      .status(400)
-      .json({ message: "Dữ liệu cập nhật không hợp lệ (name, category, price hoặc stock)" });
-  }
-
-  products[index] = {
-    ...products[index],
-    ...req.body,
-    id: products[index].id,
-  };
-  res.json(products[index]);
+export async function update(req, res) {
+  const product = await Product.update(req.valid.params.id, req.valid.body);
+  if (!product) throw new HttpError(404, "Không tìm thấy sản phẩm");
+  res.json(product);
 }
 
-// 5. DELETE /api/products/:id
-export function remove(req, res) {
-  const index = products.findIndex((p) => p.id === Number(req.params.id));
-  if (index === -1) {
-    return res.status(404).json({ message: "Không tìm thấy sản phẩm" });
-  }
-  products.splice(index, 1);
-  res.status(204).end(); // 204 No Content
-}
-
-// Bài tập 1: PATCH /api/products/:id/stock (chỉ nhận { stock: số }, trả 400 nếu âm)
-export function updateStock(req, res) {
-  const index = products.findIndex((p) => p.id === Number(req.params.id));
-  if (index === -1) {
-    return res.status(404).json({ message: "Không tìm thấy sản phẩm" });
-  }
-
-  const { stock } = req.body;
-  if (typeof stock !== "number" || stock < 0) {
-    return res
-      .status(400)
-      .json({ message: "stock phải là số không âm" });
-  }
-
-  products[index].stock = stock;
-  res.json(products[index]);
-}
-
-// Bài tập 2: GET /api/categories (trả danh sách tên danh mục không trùng)
-export function getCategories(req, res) {
-  const categories = [...new Set(products.map((p) => p.category))];
-  res.json(categories);
+export async function remove(req, res) {
+  const deleted = await Product.remove(req.valid.params.id);
+  if (!deleted) throw new HttpError(404, "Không tìm thấy sản phẩm");
+  res.status(204).end();
 }

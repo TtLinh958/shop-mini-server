@@ -1,76 +1,88 @@
-### 1. Kiểm tra server (200)
-GET http://localhost:4000/api/health
+@api = http://localhost:4000/api
 
-### 2. Lấy tất cả sản phẩm (200)
-GET http://localhost:4000/api/products
+### 1. Lấy danh sách danh mục (200 - 4 danh mục)
+GET {{api}}/categories
 
-### 3. Tìm kiếm theo tên và danh mục (200)
-GET http://localhost:4000/api/products?keyword=thun&category=Thời trang
+### 2. Phân trang + sắp xếp giá tăng dần (200 - total: 12, totalPages: 3)
+GET {{api}}/products?page=1&limit=4&sort=price_asc
 
-### 4. Lấy 1 sản phẩm (200)
-GET http://localhost:4000/api/products/2
+### 3. Tìm kiếm không phân biệt dấu trên MySQL (200)
+GET {{api}}/products?keyword=ao
 
-### 5. Thêm sản phẩm hợp lệ (201)
-POST http://localhost:4000/api/products
+### 4. Sai query phân trang/sắp xếp (400 - báo lỗi tiếng Việt)
+GET {{api}}/products?sort=abc&page=0
+
+### 5. Thêm sản phẩm sai dữ liệu (400 - 3 lỗi trong mảng errors)
+POST {{api}}/products
 Content-Type: application/json
 
 {
-  "name": "Mũ lưỡi trai",
-  "price": 99000,
-  "category": "Phụ kiện",
-  "stock": 30
-}
-
-### 6. Thêm sản phẩm sai dữ liệu (400)
-POST http://localhost:4000/api/products
-Content-Type: application/json
-
-{
-  "name": "",
-  "price": -5
-}
-
-### 7. Sửa sản phẩm (200)
-PUT http://localhost:4000/api/products/1
-Content-Type: application/json
-
-{
-  "price": 135000,
-  "stock": 10
-}
-
-### 8. Xóa sản phẩm số 6 (204)
-DELETE http://localhost:4000/api/products/6
-
-### 9. Lấy lại sản phẩm số 6 sau khi xóa (404)
-GET http://localhost:4000/api/products/6
-
-### 10. Gọi đường dẫn không tồn tại (404)
-GET http://localhost:4000/api/xyz
-
-### 11. (BTVN) Lấy danh sách danh mục không trùng (200)
-GET http://localhost:4000/api/categories
-
-### 12. (BTVN) Cập nhật tồn kho hợp lệ (200)
-PATCH http://localhost:4000/api/products/1/stock
-Content-Type: application/json
-
-{
-  "stock": 50
-}
-
-### 13. (BTVN) Cập nhật tồn kho âm - mong đợi 400
-PATCH http://localhost:4000/api/products/1/stock
-Content-Type: application/json
-
-{
-  "stock": -5
-}
-
-### 14. (BTVN) Sửa sản phẩm với giá âm - mong đợi 400
-PUT http://localhost:4000/api/products/1
-Content-Type: application/json
-
-{
+  "name": "A",
   "price": -1
+}
+
+### 6. Thêm sản phẩm sai khóa ngoại categoryId = 99 (400 - errorHandler bắt lỗi MySQL)
+POST {{api}}/products
+Content-Type: application/json
+
+{
+  "name": "Áo khoác thử nghiệm",
+  "price": 250000,
+  "stock": 10,
+  "categoryId": 99
+}
+
+### 7. Đặt hàng thành công bằng Transaction (201 - 2 áo thun + 1 bình giữ nhiệt)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Trần Thị Linh",
+  "phone": "0912345678",
+  "address": "123 Lê Lợi, Quận 1, TP.HCM",
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 4, "quantity": 1 }
+  ]
+}
+
+### 8. Đặt hàng quá tồn kho - 50 quần jean (409 - rollback không trừ kho)
+POST {{api}}/orders
+Content-Type: application/json
+
+{
+  "customerName": "Trần Thị Linh",
+  "phone": "0912345678",
+  "address": "123 Lê Lợi, Quận 1, TP.HCM",
+  "items": [
+    { "productId": 2, "quantity": 50 }
+  ]
+}
+
+### 9. Xóa sản phẩm đã có trong đơn hàng (409 - khóa ngoại chặn xóa)
+DELETE {{api}}/products/1
+
+### 10. Lấy sản phẩm không tồn tại (404)
+GET {{api}}/products/999
+
+### 11. (BTVN) Lấy danh sách đơn theo trạng thái pending (200)
+GET {{api}}/orders?status=pending
+
+### 12. (BTVN) Lọc trạng thái sai z.enum (400)
+GET {{api}}/orders?status=khongtontai
+
+### 13. (BTVN) Đổi trạng thái đơn #1 sang confirmed (200)
+PATCH {{api}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "confirmed"
+}
+
+### 14. (BTVN) Hủy đơn #1 sang cancelled -> cộng lại tồn kho (200)
+PATCH {{api}}/orders/1/status
+Content-Type: application/json
+
+{
+  "status": "cancelled"
 }
