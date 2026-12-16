@@ -86,3 +86,74 @@ Content-Type: application/json
 {
   "status": "cancelled"
 }
+### ===== LAB 8: XÁC THỰC & PHÂN QUYỀN =====
+@token = dan-token-vao-day
+
+### 15. Đăng ký tài khoản khách hàng (201, chạy lần 2 ra 409)
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Nguyễn Văn An",
+  "email": "an@example.com",
+  "password": "MatKhau123"
+}
+
+### 16. Đăng ký mật khẩu yếu không có chữ (400)
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Test Yếu",
+  "email": "yeu@example.com",
+  "password": "12345678"
+}
+
+### 17. Đăng nhập khách hàng (200 -> copy token dán vào @token phía trên)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "an@example.com",
+  "password": "MatKhau123"
+}
+
+### 18. Đăng nhập tài khoản Admin (200 -> copy token dán vào @token để test admin)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@shopmini.vn",
+  "password": "MatKhau123"
+}
+
+### 19. Kiểm tra tôi là ai (200)
+GET {{api}}/auth/me
+Authorization: Bearer {{token}}
+
+### 20. Thêm sản phẩm KHÔNG có token (401)
+POST {{api}}/products
+Content-Type: application/json
+
+{
+  "name": "Mũ lưỡi trai mới",
+  "price": 120000,
+  "stock": 10,
+  "categoryId": 4
+}
+
+### 21. Thêm sản phẩm CÓ token (token khách -> 403, token admin -> 201)
+POST {{api}}/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Mũ lưỡi trai mới",
+  "price": 120000,
+  "stock": 10,
+  "categoryId": 4
+}
+
+### 22. Xem đơn hàng của tôi (200)
+GET {{api}}/orders/my
+Authorization: Bearer {{token}}

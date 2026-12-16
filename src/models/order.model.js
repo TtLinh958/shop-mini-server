@@ -150,3 +150,12 @@ export async function updateStatus(id, status) {
     conn.release();
   }
 }
+// Lấy danh sách đơn hàng của chính người dùng đang đăng nhập
+export async function findByUser(userId) {
+  const [rows] = await pool.query(
+    `SELECT id, total, status, created_at AS createdAt
+     FROM orders WHERE user_id = ? ORDER BY id DESC`,
+    [userId]
+  );
+  return rows;
+}
