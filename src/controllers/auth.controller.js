@@ -34,3 +34,27 @@ export async function login(req, res) {
 export async function me(req, res) {
   res.json(req.user);
 }
+
+export async function updateProfile(req, res) {
+  const updated = await User.updateFullName(req.user.id, req.valid.body.fullName);
+  res.json(updated);
+}
+
+export async function changePassword(req, res) {
+  const { currentPassword, newPassword } = req.valid.body;
+  const record = await User.findPasswordById(req.user.id);
+  if (!record) throw new HttpError(404, "Tài khoản không tồn tại");
+
+  const match = await bcrypt.compare(currentPassword, record.passwordHash);
+  if (!match) {
+    throw new HttpError(400, "Mật khẩu hiện tại không đúng");
+  }
+
+  if (currentPassword === newPassword) {
+    throw new HttpError(400, "Mật khẩu mới phải khác mật khẩu hiện tại");
+  }
+
+  const newHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  await User.updatePassword(req.user.id, newHash);
+  res.json({ message: "Đổi mật khẩu thành công" });
+}

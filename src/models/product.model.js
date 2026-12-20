@@ -1,9 +1,11 @@
 import pool from "../config/db.js";
 
-// Đổi tên cột sang camelCase để front-end dùng thẳng
+// Đổi tên cột sang camelCase + tính sẵn điểm đánh giá trung bình & số lượt đánh giá
 const SELECT_PRODUCT = `
   SELECT p.id, p.name, p.price, p.image_url AS image, p.description, p.stock,
-         p.category_id AS categoryId, c.name AS category
+         p.category_id AS categoryId, c.name AS category,
+         COALESCE((SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.product_id = p.id), 0) AS avgRating,
+         (SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id) AS reviewCount
   FROM products p
   JOIN categories c ON c.id = p.category_id`;
 
@@ -13,9 +15,21 @@ const ORDER_BY = {
   price_desc: "p.price DESC",
 };
 
+function normalizeProduct(row) {
+  if (!row) return undefined;
+  return {
+    ...row,
+    avgRating: Number(row.avgRating || 0),
+    reviewCount: Number(row.reviewCount || 0),
+  };
+}
+
 export async function findAll({
   keyword,
   categoryId,
+  minPrice,
+  maxPrice,
+  inStock,
   sort = "newest",
   page = 1,
   limit = 12,
@@ -30,6 +44,17 @@ export async function findAll({
   if (categoryId) {
     where.push("p.category_id = ?");
     params.push(categoryId);
+  }
+  if (minPrice !== undefined) {
+    where.push("p.price >= ?");
+    params.push(minPrice);
+  }
+  if (maxPrice !== undefined) {
+    where.push("p.price <= ?");
+    params.push(maxPrice);
+  }
+  if (inStock === "true") {
+    where.push("p.stock > 0");
   }
 
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
@@ -47,7 +72,7 @@ export async function findAll({
   );
 
   return {
-    items,
+    items: items.map(normalizeProduct),
     total,
     page,
     totalPages: Math.max(1, Math.ceil(total / limit)),
@@ -56,7 +81,7 @@ export async function findAll({
 
 export async function findById(id) {
   const [rows] = await pool.query(`${SELECT_PRODUCT} WHERE p.id = ?`, [id]);
-  return rows[0];
+  return normalizeProduct(rows[0]);
 }
 
 export async function create(data) {

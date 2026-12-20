@@ -20,10 +20,30 @@ export async function findById(id) {
   return rows[0];
 }
 
+export async function findPasswordById(id) {
+  const [rows] = await pool.query(
+    "SELECT id, password_hash AS passwordHash FROM users WHERE id = ?",
+    [id]
+  );
+  return rows[0];
+}
+
 export async function create({ fullName, email, passwordHash, role = "customer" }) {
   const [result] = await pool.query(
     "INSERT INTO users (full_name, email, password_hash, role) VALUES (?, ?, ?, ?)",
     [fullName, email, passwordHash, role]
   );
   return findById(result.insertId);
+}
+
+export async function updateFullName(id, fullName) {
+  await pool.query("UPDATE users SET full_name = ? WHERE id = ?", [fullName, id]);
+  return findById(id);
+}
+
+export async function updatePassword(id, passwordHash) {
+  await pool.query("UPDATE users SET password_hash = ? WHERE id = ?", [
+    passwordHash,
+    id,
+  ]);
 }

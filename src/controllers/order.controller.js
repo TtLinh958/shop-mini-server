@@ -31,3 +31,8 @@ export async function updateStatus(req, res) {
   );
   res.json(order);
 }
+
+export async function cancelMine(req, res) {
+  const order = await Order.cancelByUser(req.valid.params.id, req.user.id);
+  res.json(order);
+}

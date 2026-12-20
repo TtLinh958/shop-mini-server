@@ -7,6 +7,11 @@ export function notFound(req, res) {
 // Middleware lỗi bắt buộc có đủ 4 tham số (err, req, res, next).
 // Express 5 tự động chuyển mọi lỗi của hàm async tới đây.
 export function errorHandler(err, req, res, next) {
+  if (err.type === "entity.too.large") {
+    return res.status(400).json({
+      message: "Dữ liệu hoặc ảnh tải lên vượt quá dung lượng cho phép",
+    });
+  }
   if (err.code === "ER_NO_REFERENCED_ROW_2") {
     return res.status(400).json({
       message: "Dữ liệu tham chiếu không tồn tại (ví dụ: sai categoryId)",

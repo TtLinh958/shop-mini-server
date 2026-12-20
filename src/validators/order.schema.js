@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+const VN_NAME_REGEX = /^[\p{L}\s]{2,100}$/u;
+const VN_PHONE_REGEX = /^(03|05|07|08|09)\d{8}$/;
+
 export const ORDER_STATUSES = [
   "pending",
   "confirmed",
@@ -9,12 +12,31 @@ export const ORDER_STATUSES = [
 ];
 
 export const orderSchema = z.object({
-  customerName: z.string().trim().min(2, "Họ tên tối thiểu 2 ký tự").max(100),
+  customerName: z
+    .string()
+    .trim()
+    .min(2, "Họ tên tối thiểu 2 ký tự")
+    .max(100)
+    .regex(VN_NAME_REGEX, "Họ tên chỉ được chứa chữ cái và khoảng trắng"),
   phone: z
     .string()
     .trim()
-    .regex(/^0\d{9}$/, "Số điện thoại gồm 10 số, bắt đầu bằng 0"),
-  address: z.string().trim().min(5, "Địa chỉ quá ngắn").max(255),
+    .regex(
+      VN_PHONE_REGEX,
+      "Số điện thoại Việt Nam phải gồm 10 số (đầu 03, 05, 07, 08 hoặc 09)"
+    ),
+  address: z
+    .string()
+    .trim()
+    .min(10, "Địa chỉ giao hàng quá ngắn (tối thiểu 10 ký tự, ghi rõ số nhà/đường/quận)")
+    .max(255),
+  couponCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(50)
+    .optional()
+    .transform((v) => (v ? v : undefined)),
   items: z
     .array(
       z.object({
@@ -29,12 +51,10 @@ export const orderSchema = z.object({
     .min(1, "Giỏ hàng đang trống"),
 });
 
-// BTVN 1: kiểm tra query ?status=... bằng z.enum
 export const orderQuerySchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
 });
 
-// BTVN 2: kiểm tra body { status } khi đổi trạng thái
 export const updateOrderStatusSchema = z.object({
   status: z.enum(ORDER_STATUSES),
 });

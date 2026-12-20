@@ -31,6 +31,13 @@ router.get("/my", orderController.getMine);
 // Xem chi tiết 1 đơn (chủ đơn hoặc admin)
 router.get("/:id", validate(idParamSchema, "params"), orderController.getById);
 
+// Khách tự hủy đơn của chính mình khi còn pending
+router.patch(
+  "/:id/cancel",
+  validate(idParamSchema, "params"),
+  orderController.cancelMine
+);
+
 // Admin đổi trạng thái đơn hàng
 router.patch(
   "/:id/status",
